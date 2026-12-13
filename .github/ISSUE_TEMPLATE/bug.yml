@@ -1,0 +1,27 @@
+name: Problema / Bug
+description: Algo no funciona como esperabas / Something does not work as expected
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué pasa / What happens
+      description: Qué hiciste, qué esperabas y qué pasó. / What you did, what you expected and what happened.
+    validations:
+      required: true
+  - type: textarea
+    id: monitors
+    attributes:
+      label: Monitores / Monitors
+      description: Modelo, resolución, escala de Windows (%) y posición de cada uno; dock, portátil o monitor girado. / Model, resolution, Windows scale (%) and position of each; dock, laptop or rotated monitor.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: config.toml
+      description: Contenido de %APPDATA%\MilliMouse\config.toml / Contents of %APPDATA%\MilliMouse\config.toml
+      render: toml
+  - type: input
+    id: version
+    attributes:
+      label: Versión de MilliMouse y de Windows / MilliMouse and Windows version

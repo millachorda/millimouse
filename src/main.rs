@@ -1,0 +1,29 @@
+//! MilliMouse: moves the cursor between monitors by physical size (mm), not pixels.
+//! No arguments: tray icon + mouse hook. `--settings`: settings window.
+#![windows_subsystem = "windows"]
+
+mod config;
+mod daemon;
+mod gui;
+mod i18n;
+mod icon;
+mod layout;
+mod monitors;
+
+use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
+use windows_sys::Win32::System::Threading::CreateMutexW;
+use windows_sys::Win32::UI::HiDpi::{SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
+
+fn main() {
+    unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+    if std::env::args().any(|a| a == "--settings") {
+        return gui::run();
+    }
+    // Single instance; the installer also checks this mutex before updating or uninstalling.
+    let name = daemon::wide("MilliMouseMutex");
+    let _mutex = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
+    if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
+        return daemon::open_settings();
+    }
+    daemon::run();
+}
