@@ -19,6 +19,11 @@ fn main() {
     if std::env::args().any(|a| a == "--settings") {
         return gui::run();
     }
+    // Installed copies run elevated through a scheduled task (see daemon::run_task).
+    // --from-task stops a loop if the task ever starts us without elevation.
+    if !daemon::we_are_elevated() && !std::env::args().any(|a| a == "--from-task") && daemon::run_task() {
+        return;
+    }
     // Single instance; the installer also checks this mutex before updating or uninstalling.
     let name = daemon::wide("MilliMouseMutex");
     let _mutex = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };

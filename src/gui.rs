@@ -811,8 +811,11 @@ fn notify_daemon() {
         let class = wide(DAEMON_CLASS);
         let w = FindWindowW(class.as_ptr(), std::ptr::null());
         if w.is_null() {
-            if let Ok(exe) = std::env::current_exe() {
-                let _ = std::process::Command::new(exe).spawn(); // daemon not running: start it
+            // Daemon not running: start it, elevated through the task when installed.
+            if !daemon::run_task() {
+                if let Ok(exe) = std::env::current_exe() {
+                    let _ = std::process::Command::new(exe).spawn();
+                }
             }
         } else {
             PostMessageW(w, WM_RELOAD, 0, 0);

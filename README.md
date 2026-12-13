@@ -36,16 +36,17 @@ MilliMouse coloca tus pantallas **en milímetros**, tal como están en tu mesa. 
 - **Cruce por esquinas**, **bucle horizontal** y **bucle vertical** opcionales.
 - **Icono en la bandeja**: abrir ajustes, activar/desactivar, salir.
 - **Atajo de rescate** `Ctrl+Alt+Shift+M`: activa o desactiva al instante.
-- **Pausas automáticas**: con juegos a pantalla completa, con ventanas de administrador y con las aplicaciones que excluyas. También se aparta cuando otra aplicación confina el cursor. (La pausa en pantalla completa también salta con un vídeo o una presentación a pantalla completa; puedes desactivarla en *General*.)
+- **Funciona también sobre ventanas de administrador**: se ejecuta con permisos elevados mediante una tarea programada, sin aviso UAC en cada arranque.
+- **Pausas automáticas**: con juegos a pantalla completa y con las aplicaciones que excluyas. También se aparta cuando otra aplicación confina el cursor. (La pausa en pantalla completa también salta con un vídeo o una presentación a pantalla completa; puedes desactivarla en *General*.)
 - **Los cambios se aplican al momento**, con "Deshacer cambios" para volver atrás.
 - En **español o inglés** según el idioma de Windows.
 - **Iniciar con Windows**, configuración en `%APPDATA%\MilliMouse\config.toml` y se recuerdan las pantallas desconectadas (portátil + dock).
-- Un único `.exe` de ~5 MB, sin dependencias ni permisos de administrador.
+- Un único `.exe` de ~5 MB, sin dependencias.
 
 ## Instalación
 
 1. Descarga `MilliMouse-Setup-x.y.z.exe` desde [Releases](https://github.com/millachorda/millimouse/releases/latest).
-2. Ejecútalo (no pide administrador). La primera vez se abre la ventana de ajustes.
+2. Ejecútalo. Pide permisos de administrador **una sola vez**: instala en *Archivos de programa* y crea una tarea programada "MilliMouse" que arranca la app elevada. Así Windows le deja mover el ratón también sobre ventanas de administrador. La primera vez se abre la ventana de ajustes.
 3. Comprueba que las pantallas están como en tu mesa. Los cambios se aplican solos; pulsa **Cerrar** al terminar.
 
 MilliMouse queda en la bandeja del sistema. Clic en el icono para los ajustes; clic derecho para el menú.
@@ -89,9 +90,9 @@ Aún sin probar en: 3 o más monitores, monitor girado y portátil con dock. La 
 
 ## English
 
-MilliMouse makes the mouse cross between monitors of different sizes and pixel densities by **physical distance**, like on your desk, instead of by pixels. It reads each monitor's real size from its EDID (or lets you calibrate it with a bank card held against the screen), lets you arrange the screens at real scale, and runs from the system tray with a global rescue shortcut (`Ctrl+Alt+Shift+M`). It steps aside automatically for full-screen games, administrator windows and apps you exclude. The interface follows your Windows language (English or Spanish).
+MilliMouse makes the mouse cross between monitors of different sizes and pixel densities by **physical distance**, like on your desk, instead of by pixels. It reads each monitor's real size from its EDID (or lets you calibrate it with a bank card held against the screen), lets you arrange the screens at real scale, and runs from the system tray with a global rescue shortcut (`Ctrl+Alt+Shift+M`). It runs elevated through a scheduled task (one UAC prompt at install, none afterwards), so it also works over administrator windows, and steps aside automatically for full-screen games and apps you exclude. The interface follows your Windows language (English or Spanish).
 
-Install it from [Releases](https://github.com/millachorda/millimouse/releases/latest) (no admin rights needed). The installer is not code-signed yet, so SmartScreen may warn you: choose *More info → Run anyway*, or build it from source with `cargo build --release`.
+Install it from [Releases](https://github.com/millachorda/millimouse/releases/latest) (asks for admin rights once, at install). The installer is not code-signed yet, so SmartScreen may warn you: choose *More info → Run anyway*, or build it from source with `cargo build --release`.
 
 ## Créditos
 

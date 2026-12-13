@@ -335,6 +335,25 @@ fn exe_of_pid(pid: u32) -> Option<String> {
     String::from_utf16_lossy(&buf[..len as usize]).rsplit('\\').next().map(str::to_owned)
 }
 
+pub fn we_are_elevated() -> bool {
+    token_elevated(unsafe { GetCurrentProcess() })
+}
+
+/// Scheduled task created by the installer: runs MilliMouse with highest privileges, so the
+/// hook keeps working over administrator windows, without a UAC prompt.
+const TASK: &str = "MilliMouse";
+
+/// Start the elevated instance through the task. False if there is no task (portable or dev
+/// build) or it could not start.
+pub fn run_task() -> bool {
+    use std::os::windows::process::CommandExt;
+    std::process::Command::new("schtasks.exe")
+        .args(["/Run", "/TN", TASK])
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
 fn token_elevated(process: HANDLE) -> bool {
     unsafe {
         let mut tok: HANDLE = null_mut();
@@ -405,8 +424,7 @@ fn pause_reason(cfg: &Config) -> Pause {
     }
     // Windows does not deliver mouse events to our hook while an elevated window has focus
     // (UIPI), so keeping the clip would trap the cursor.
-    let we_are_elevated = token_elevated(unsafe { GetCurrentProcess() });
-    if !we_are_elevated {
+    if !we_are_elevated() {
         if let Some(h) = open_process(pid_of(w)) {
             let elevated = token_elevated(h);
             unsafe { CloseHandle(h) };
@@ -658,6 +676,11 @@ pub fn run() {
             t.hotkey_ok = hotkey_ok;
             t.hook_thread = hook_thread;
             t.taskbar_created = RegisterWindowMessageW(tb.as_ptr());
+            // When elevated, UIPI drops messages from lower-integrity processes: let Explorer's
+            // restart notice and the settings window's reload request through.
+            for m in [t.taskbar_created, WM_RELOAD] {
+                ChangeWindowMessageFilterEx(hwnd, m, MSGFLT_ALLOW, null_mut());
+            }
             reload(&mut t);
             tray_icon(&t, NIM_ADD, None);
             if !hotkey_ok {

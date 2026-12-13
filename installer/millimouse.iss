@@ -1,7 +1,7 @@
 ; MilliMouse installer (Inno Setup 6). Build: cargo build --release, then iscc installer\millimouse.iss
 #define AppName "MilliMouse"
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.2.0"
 #endif
 
 [Setup]
@@ -11,10 +11,11 @@ AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher=MilliMouse contributors
 AppPublisherURL=https://github.com/millachorda/millimouse
-DefaultDirName={localappdata}\Programs\{#AppName}
+; Program Files: the app runs elevated, so its exe must not be writable by normal processes.
+DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
 OutputDir=..\dist
 OutputBaseFilename=MilliMouse-Setup-{#AppVersion}
 SetupIconFile=..\assets\icon.ico
@@ -57,3 +58,58 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 
 [Run]
 Filename: "{app}\millimouse.exe"; Description: "{cm:LaunchNow}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""MilliMouse"" /F"; Flags: runhidden; RunOnceId: "DelTask"
+
+[Code]
+const
+  OldKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{8C3F7A52-6D1E-4B8A-9C2F-3E5D7A1B9F40}_is1';
+
+// 0.1.0 installed per user without admin rights; remove it so there is only one copy.
+function InitializeSetup(): Boolean;
+var
+  Cmd: String;
+  Code: Integer;
+  Wnd: HWND;
+begin
+  Result := True;
+  if RegQueryStringValue(HKCU, OldKey, 'UninstallString', Cmd) then
+  begin
+    Wnd := FindWindowByClassName('MilliMouseDaemon');
+    if Wnd <> 0 then
+    begin
+      PostMessage(Wnd, 16, 0, 0); // WM_CLOSE: the app releases the cursor and exits
+      Sleep(1500);
+    end;
+    Exec(RemoveQuotes(Cmd), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  end;
+end;
+
+// On-demand task with highest privileges. Every normal launch (shortcut, startup, double
+// click) hands over to it, so MilliMouse runs elevated without a UAC prompt each time.
+// No XML declaration, UserId or BOM: schtasks rejects encoding switches, and without UserId
+// the task belongs to the account that runs setup (checked by hand on Windows 11).
+// shortcut: if a standard user installs with another admin's credentials, the task belongs to
+// that admin; and the XML is written as ANSI, so {app} must stay ASCII (Program Files is).
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Xml: String;
+  Code: Integer;
+begin
+  if CurStep <> ssPostInstall then Exit;
+  Xml :=
+    '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">' +
+    '<RegistrationInfo><Description>MilliMouse (elevated)</Description></RegistrationInfo>' +
+    '<Principals><Principal id="Author">' +
+    '<LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>' +
+    '<Settings><MultipleInstancesPolicy>Parallel</MultipleInstancesPolicy>' +
+    '<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>' +
+    '<ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>5</Priority></Settings>' +
+    '<Actions Context="Author"><Exec><Command>' + ExpandConstant('{app}\millimouse.exe') + '</Command>' +
+    '<Arguments>--from-task</Arguments></Exec></Actions></Task>';
+  SaveStringToFile(ExpandConstant('{tmp}\task.xml'), Xml, False);
+  if not Exec(ExpandConstant('{sys}\schtasks.exe'), '/Create /TN "MilliMouse" /XML "' + ExpandConstant('{tmp}\task.xml') + '" /F',
+    '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
+    Log('schtasks /Create failed: ' + IntToStr(Code));
+end;
