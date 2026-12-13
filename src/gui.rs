@@ -662,6 +662,7 @@ impl App {
         });
         card(ui, tr("General", "General"), |ui| {
             toggle_row(ui, &mut self.cfg.start_with_windows, tr("Iniciar con Windows", "Start with Windows"), tr("Arranca en la bandeja al encender el PC.", "Starts in the tray when you sign in."));
+            toggle_row(ui, &mut self.cfg.auto_update, tr("Actualizar automáticamente", "Update automatically"), tr("Instala solo las versiones nuevas de GitHub y se reinicia.", "Installs new versions from GitHub by itself and restarts."));
             toggle_row(ui, &mut self.cfg.pause_fullscreen, tr("Pausar en pantalla completa", "Pause in full screen"), tr("Los juegos a pantalla completa controlan el cursor ellos mismos.", "Full-screen games keep control of the cursor."));
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(tr("Rescate:", "Rescue:")).size(12.5).color(MUTED));

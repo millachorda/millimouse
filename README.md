@@ -37,6 +37,7 @@ MilliMouse coloca tus pantallas **en milímetros**, tal como están en tu mesa. 
 - **Icono en la bandeja**: abrir ajustes, activar/desactivar, salir.
 - **Atajo de rescate** `Ctrl+Alt+Shift+M`: activa o desactiva al instante.
 - **Funciona también sobre ventanas de administrador**: se ejecuta con permisos elevados mediante una tarea programada, sin aviso UAC en cada arranque.
+- **Se actualiza sola**: una vez al día consulta las releases de este repositorio en GitHub; si hay una versión nueva, descarga el instalador, comprueba su SHA-256 y se reinstala en silencio. Se puede desactivar en *General* ("Actualizar automáticamente"). No envía ningún dato tuyo: solo una petición a `api.github.com`.
 - **Pausas automáticas**: con juegos a pantalla completa y con las aplicaciones que excluyas. También se aparta cuando otra aplicación confina el cursor. (La pausa en pantalla completa también salta con un vídeo o una presentación a pantalla completa; puedes desactivarla en *General*.)
 - **Los cambios se aplican al momento**, con "Deshacer cambios" para volver atrás.
 - En **español o inglés** según el idioma de Windows.
@@ -90,7 +91,7 @@ Aún sin probar en: 3 o más monitores, monitor girado y portátil con dock. La 
 
 ## English
 
-MilliMouse makes the mouse cross between monitors of different sizes and pixel densities by **physical distance**, like on your desk, instead of by pixels. It reads each monitor's real size from its EDID (or lets you calibrate it with a bank card held against the screen), lets you arrange the screens at real scale, and runs from the system tray with a global rescue shortcut (`Ctrl+Alt+Shift+M`). It runs elevated through a scheduled task (one UAC prompt at install, none afterwards), so it also works over administrator windows, and steps aside automatically for full-screen games and apps you exclude. The interface follows your Windows language (English or Spanish).
+MilliMouse makes the mouse cross between monitors of different sizes and pixel densities by **physical distance**, like on your desk, instead of by pixels. It reads each monitor's real size from its EDID (or lets you calibrate it with a bank card held against the screen), lets you arrange the screens at real scale, and runs from the system tray with a global rescue shortcut (`Ctrl+Alt+Shift+M`). It runs elevated through a scheduled task (one UAC prompt at install, none afterwards), so it also works over administrator windows, updates itself from this repository's releases (SHA-256 checked, can be turned off), and steps aside automatically for full-screen games and apps you exclude. The interface follows your Windows language (English or Spanish).
 
 Install it from [Releases](https://github.com/millachorda/millimouse/releases/latest) (asks for admin rights once, at install). The installer is not code-signed yet, so SmartScreen may warn you: choose *More info → Run anyway*, or build it from source with `cargo build --release`.
 

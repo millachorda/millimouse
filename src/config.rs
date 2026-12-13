@@ -23,6 +23,8 @@ pub struct Config {
     pub start_with_windows: bool,
     /// Pause while the foreground app is full screen (games keep their own cursor confinement).
     pub pause_fullscreen: bool,
+    /// Download and install new versions from GitHub releases (installed copies only).
+    pub auto_update: bool,
     /// Executable names (e.g. `game.exe`) that pause MilliMouse while in the foreground.
     pub exclude: Vec<String>,
     pub screens: Vec<ScreenCfg>,
@@ -37,6 +39,7 @@ impl Default for Config {
             loop_y: false,
             start_with_windows: false,
             pause_fullscreen: true,
+            auto_update: true,
             exclude: Vec::new(),
             screens: Vec::new(),
         }

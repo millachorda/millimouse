@@ -1,7 +1,7 @@
 ; MilliMouse installer (Inno Setup 6). Build: cargo build --release, then iscc installer\millimouse.iss
 #define AppName "MilliMouse"
 #ifndef AppVersion
-  #define AppVersion "0.2.0"
+  #define AppVersion "0.3.0"
 #endif
 
 [Setup]
@@ -58,6 +58,11 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 
 [Run]
 Filename: "{app}\millimouse.exe"; Description: "{cm:LaunchNow}"; Flags: nowait postinstall skipifsilent
+; Automatic update (silent): restart the app, which shows an "updated" balloon.
+Filename: "{app}\millimouse.exe"; Parameters: "--updated"; Flags: nowait; Check: WizardSilent
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\update"
 
 [UninstallRun]
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""MilliMouse"" /F"; Flags: runhidden; RunOnceId: "DelTask"

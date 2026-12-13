@@ -35,6 +35,31 @@ pub const DAEMON_CLASS: &str = "MilliMouseDaemon";
 pub const SETTINGS_TITLE: &str = "MilliMouse";
 const WM_TRAY: u32 = WM_APP + 1;
 pub const WM_RELOAD: u32 = WM_APP + 2;
+const WM_UPDATE_READY: u32 = WM_APP + 3;
+
+/// Installer downloaded by the update thread, run by main() once the daemon has exited.
+static PENDING_UPDATE: Mutex<Option<crate::update::Update>> = Mutex::new(None);
+
+pub fn take_update() -> Option<crate::update::Update> {
+    PENDING_UPDATE.lock().ok()?.take()
+}
+
+/// Check a minute after start, then daily. Only for installed copies: they run elevated, so
+/// the silent installer needs no UAC prompt.
+fn start_update_thread(hwnd: HWND) {
+    let hwnd = hwnd as isize; // HWND is not Send
+    std::thread::spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_secs(60));
+        if config::try_load().is_ok_and(|c| c.auto_update) {
+            if let Some(u) = crate::update::fetch() {
+                *PENDING_UPDATE.lock().unwrap_or_else(|e| e.into_inner()) = Some(u);
+                unsafe { PostMessageW(hwnd as HWND, WM_UPDATE_READY, 0, 0) };
+                return;
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_secs(24 * 3600 - 60));
+    });
+}
 const ID_OPEN: usize = 1;
 const ID_TOGGLE: usize = 2;
 const ID_EXIT: usize = 3;
@@ -347,7 +372,8 @@ const TASK: &str = "MilliMouse";
 /// build) or it could not start.
 pub fn run_task() -> bool {
     use std::os::windows::process::CommandExt;
-    std::process::Command::new("schtasks.exe")
+    let sys = std::env::var_os("WINDIR").map(std::path::PathBuf::from).unwrap_or_else(|| "C:\\Windows".into());
+    std::process::Command::new(sys.join("System32").join("schtasks.exe"))
         .args(["/Run", "/TN", TASK])
         .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
         .status()
@@ -618,6 +644,10 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
                 sync_hook(&t, None); // re-arms the hook after the fail-safe turned it off
             }
             WM_DISPLAYCHANGE | WM_RELOAD => reload(&mut t),
+            // Exit; main() then runs the installer, which restarts MilliMouse.
+            WM_UPDATE_READY => {
+                PostMessageW(hwnd, WM_CLOSE, 0, 0);
+            }
             WM_DESTROY => {
                 tray_icon(&t, NIM_DELETE, None);
                 hook().release();
@@ -691,8 +721,15 @@ pub fn run() {
                 );
                 tray_icon(&t, NIM_MODIFY, Some((title, msg)));
             }
+            if std::env::args().any(|a| a == "--updated") {
+                let msg = format!("{} {}", tr("Actualizado a la versión", "Updated to version"), env!("CARGO_PKG_VERSION"));
+                tray_icon(&t, NIM_MODIFY, Some(("MilliMouse", &msg)));
+            }
             check_pause(&mut t);
         });
+        if we_are_elevated() {
+            start_update_thread(hwnd);
+        }
         SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, null_mut(), Some(on_foreground), 0, 0, WINEVENT_OUTOFCONTEXT);
         SetTimer(hwnd, 1, 1000, None);
         if first_run {
